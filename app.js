@@ -61,38 +61,40 @@ function openGameInFrame(targetUrl, title = "Game", pushToHistory = true) {
   }
 
   updateNavButtons();
-  gameFrame.src = FINDER_URL + targetUrl;
+
+  // Use location.replace inside the iframe so it never pollutes the main browser's Back/Forward stack
+  const fullProxyUrl = FINDER_URL + targetUrl;
+  try {
+    if (gameFrame.contentWindow && gameFrame.contentWindow.location.href !== "about:blank") {
+      gameFrame.contentWindow.location.replace(fullProxyUrl);
+      return;
+    }
+  } catch (e) {}
+  gameFrame.src = fullProxyUrl;
 }
-
-// Navigator Button Listeners
-navBackBtn.addEventListener('click', () => {
-  if (navIndex > 0) {
-    navIndex--;
-    const entry = navHistory[navIndex];
-    openGameInFrame(entry.url, entry.title, false);
-  }
-});
-
-navForwardBtn.addEventListener('click', () => {
-  if (navIndex < navHistory.length - 1) {
-    navIndex++;
-    const entry = navHistory[navIndex];
-    openGameInFrame(entry.url, entry.title, false);
-  }
-});
 
 navReloadBtn.addEventListener('click', () => {
   if (navIndex >= 0 && navHistory[navIndex]) {
-    gameFrame.src = FINDER_URL + navHistory[navIndex].url;
+    const fullProxyUrl = FINDER_URL + navHistory[navIndex].url;
+    try {
+      gameFrame.contentWindow.location.replace(fullProxyUrl);
+    } catch (e) {
+      gameFrame.src = fullProxyUrl;
+    }
   }
 });
 
 navHomeBtn.addEventListener('click', () => {
-  gameFrame.src = 'about:blank';
+  try {
+    gameFrame.contentWindow.location.replace('about:blank');
+  } catch (e) {
+    gameFrame.src = 'about:blank';
+  }
   playerView.style.display = 'none';
   launcherView.style.display = 'block';
   navHistory = [];
   navIndex = -1;
+  updateNavButtons();
 });
 
 // Sync history & top bar on full iframe page loads
