@@ -1,4 +1,4 @@
-const FINDER_URL = "https://heykids.lucas0li082.workers.dev/";
+const FINDER_URL = "https://heykids.lucas0li0825.workers.dev/";
 const JSON_URL = "https://lillukey.github.io/crazygames/games.json";
 
 let CACHED_GAMES = null;
