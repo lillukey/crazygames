@@ -1,10 +1,8 @@
-const FINDER_URL = "https://heykids.lucas0li0825.workers.dev/";
-const JSON_URL = "https://lillukey.github.io/games_json/games.json";
+const FINDER_URL = "https://heykids.lucas0li082.workers.dev/";
+const JSON_URL = "https://lillukey.github.io/crazygames/games.json";
 
 let CACHED_GAMES = null;
 let currentResults = [];
-
-// Custom history stack so Back/Forward work reliably even when opening from file://
 let navHistory = [];
 let navIndex = -1;
 
@@ -13,7 +11,9 @@ const playerView = document.getElementById('playerView');
 const gameFrame = document.getElementById('gameFrame');
 const navBackBtn = document.getElementById('navBackBtn');
 const navForwardBtn = document.getElementById('navForwardBtn');
+const navReloadBtn = document.getElementById('navReloadBtn');
 const navHomeBtn = document.getElementById('navHomeBtn');
+const navThumb = document.getElementById('navThumb');
 const navTitle = document.getElementById('navTitle');
 
 const searchBox = document.getElementById('searchBox');
@@ -33,9 +33,6 @@ function updateNavButtons() {
   navBackBtn.disabled = navIndex <= 0;
   navForwardBtn.disabled = navIndex >= navHistory.length - 1;
 }
-
-const navReloadBtn = document.getElementById('navReloadBtn');
-const navThumb = document.getElementById('navThumb');
 
 function setNavMeta(targetUrl, fallbackTitle = "Game") {
   const clean = targetUrl.replace(/\/$/, "");
@@ -67,6 +64,7 @@ function openGameInFrame(targetUrl, title = "Game", pushToHistory = true) {
   gameFrame.src = FINDER_URL + targetUrl;
 }
 
+// Navigator Button Listeners
 navBackBtn.addEventListener('click', () => {
   if (navIndex > 0) {
     navIndex--;
@@ -97,12 +95,12 @@ navHomeBtn.addEventListener('click', () => {
   navIndex = -1;
 });
 
-// Sync mini-thumbnail, title, and Back/Forward history whenever you navigate inside the iframe
+// Sync history & top bar on full iframe page loads
 gameFrame.addEventListener('load', () => {
   try {
     const frameHref = gameFrame.contentWindow.location.href;
     if (frameHref && frameHref.startsWith(FINDER_URL)) {
-      const cleanUrl = frameHref.slice(FINDER_URL.length);
+      const cleanUrl = frameHref.slice(FINDER_URL.length).split('?')[0].split('#')[0];
       const slug = (cleanUrl.split('/game/')[1] || '').replace(/\/$/, '');
       setNavMeta(cleanUrl, slug || 'Game');
 
@@ -115,7 +113,8 @@ gameFrame.addEventListener('load', () => {
     }
   } catch (e) {}
 });
-    // Sync top bar when CrazyGames switches games via React Router (pushState)
+
+// Sync history & top bar on React Router SPA navigation (pushState)
 window.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'CG_NAV_CHANGE' && event.data.url) {
     let incoming = event.data.url;
@@ -123,11 +122,9 @@ window.addEventListener('message', (event) => {
       incoming = incoming.slice(FINDER_URL.length);
     }
 
-    // Only update history when navigating to a /game/ page
     if (incoming.includes('/game/')) {
       const cleanUrl = incoming.split('?')[0].split('#')[0];
       const slug = (cleanUrl.split('/game/')[1] || '').replace(/\/$/, '');
-      
       setNavMeta(cleanUrl, slug || 'Game');
 
       if (navHistory[navIndex]?.url !== cleanUrl) {
@@ -140,6 +137,7 @@ window.addEventListener('message', (event) => {
   }
 });
 
+// Load & Fuzzy Search Catalog
 async function loadGamesList() {
   if (CACHED_GAMES) return CACHED_GAMES;
   const res = await fetch(JSON_URL);
@@ -202,6 +200,7 @@ async function search_games(query, limit = 36) {
         }
         tokenScore += bestWordMatch;
       }
+
       const wholeDist = editDistance(cleanStripped, titleStripped);
       const wholeSim = 1 - wholeDist / Math.max(cleanStripped.length, titleStripped.length);
       const wholeScore = wholeSim >= 0.62 ? Math.round(wholeSim * 80) : 0;
