@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Resource Loader</title>
+  <link rel="stylesheet" href="https://lillukey.github.io/crazygames/style.css">
+  <script src="https://lillukey.github.io/crazygames/app.js" defer></script>
+</head>
+<body>
+  <div id="launcherView">
+    <div id="topBar">
+      <input type="text" id="searchBox" placeholder="Search games (e.g. blox.io, smash karts)..." autofocus>
+      <button id="searchBtn">Go</button>
+      <div id="status">Loading popular games...</div>
+    </div>
+    <h2 id="sectionTitle">Popular Games</h2>
+    <div id="gamesGrid"></div>
+  </div>
+
+  <div id="playerView">
+    <div id="gameNavigator">
+      <div class="nav-controls">
+        <button id="navBackBtn" class="nav-btn" title="Back">←</button>
+        <button id="navForwardBtn" class="nav-btn" title="Forward">→</button>
+        <button id="navReloadBtn" class="nav-btn" title="Reload Game">↻</button>
+        <button id="navHomeBtn" class="nav-btn" title="Home">⌂</button>
+      </div>
+      <div class="nav-game-info">
+        <img id="navThumb" alt="">
+        <span id="navTitle">Loading...</span>
+      </div>
+    </div>
+    <iframe id="gameFrame" allow="autoplay; fullscreen; gamepad; clipboard-read; clipboard-write" allowfullscreen></iframe>
+  </div>
+</body>
+</html>
