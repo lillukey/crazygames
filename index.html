@@ -2,24 +2,38 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Resource Loader</title>
   <link rel="stylesheet" href="https://lillukey.github.io/crazygames/style.css">
   <script src="https://lillukey.github.io/crazygames/app.js" defer></script>
 </head>
 <body>
-  <div id="launcherView">
-    <div id="topBar">
-      <input type="text" id="searchBox" placeholder="Search games (e.g. blox.io, smash karts)..." autofocus>
-      <button id="searchBtn">Go</button>
-      <div id="status">Loading popular games...</div>
-    </div>
-    <h2 id="sectionTitle">Popular Games</h2>
-    <div id="gamesGrid"></div>
-  </div>
+  <main id="launcherView" aria-label="Game Launcher">
+    <header id="topBar">
+      <label for="searchBox" class="visually-hidden">Search games</label>
+      <input
+        type="search"
+        id="searchBox"
+        placeholder="Search games (e.g. blox.io, smash karts)..."
+        autocomplete="off"
+        autofocus
+      >
+      <button type="button" id="searchBtn">Go</button>
+      <div id="status" role="status" aria-live="polite">Loading popular games...</div>
+    </header>
+    <h1 id="sectionTitle">Popular Games</h1>
+    <div id="gamesGrid" role="list"></div>
+  </main>
 
-  <div id="playerView">
+  <section id="playerView" aria-label="Game Player" hidden>
     <button type="button" id="backToLauncherBtn" class="launcher-back-btn">← Launcher</button>
-    <iframe id="gameFrame" allow="autoplay; fullscreen; gamepad; clipboard-read; clipboard-write" allowfullscreen></iframe>
-  </div>
+    <iframe
+      id="gameFrame"
+      title="Embedded game frame"
+      allow="autoplay; fullscreen; gamepad; clipboard-read; clipboard-write"
+      sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-pointer-lock"
+      allowfullscreen
+    ></iframe>
+  </section>
 </body>
 </html>
