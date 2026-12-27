@@ -3,18 +3,10 @@ const JSON_URL = "https://lillukey.github.io/crazygames/games.json";
 
 let CACHED_GAMES = null;
 let currentResults = [];
-let navHistory = [];
-let navIndex = -1;
-
 const launcherView = document.getElementById('launcherView');
 const playerView = document.getElementById('playerView');
 const gameFrame = document.getElementById('gameFrame');
-const navBackBtn = document.getElementById('navBackBtn');
-const navForwardBtn = document.getElementById('navForwardBtn');
-const navReloadBtn = document.getElementById('navReloadBtn');
-const navHomeBtn = document.getElementById('navHomeBtn');
-const navThumb = document.getElementById('navThumb');
-const navTitle = document.getElementById('navTitle');
+const backToLauncherBtn = document.getElementById('backToLauncherBtn');
 
 const searchBox = document.getElementById('searchBox');
 const searchBtn = document.getElementById('searchBtn');
@@ -29,38 +21,9 @@ function formatDisplayTitle(rawTitle) {
   return rawTitle;
 }
 
-function updateNavButtons() {
-  navBackBtn.disabled = navIndex <= 0;
-  navForwardBtn.disabled = navIndex >= navHistory.length - 1;
-}
-
-function setNavMeta(targetUrl, fallbackTitle = "Game") {
-  const clean = targetUrl.replace(/\/$/, "");
-  const match = (CACHED_GAMES || []).find(g => g.url.replace(/\/$/, "") === clean);
-
-  const title = match ? match.title : fallbackTitle;
-  navTitle.textContent = formatDisplayTitle(title);
-
-  if (match && match.img) {
-    navThumb.src = match.img.replace("width=100", "width=160");
-    navThumb.style.display = 'block';
-  } else {
-    navThumb.style.display = 'none';
-  }
-}
-
-function openGameInFrame(targetUrl, title = "Game", pushToHistory = true) {
+function openGameInFrame(targetUrl) {
   launcherView.style.display = 'none';
   playerView.style.display = 'flex';
-  setNavMeta(targetUrl, title);
-
-  if (pushToHistory) {
-    navHistory = navHistory.slice(0, navIndex + 1);
-    navHistory.push({ url: targetUrl, title });
-    navIndex = navHistory.length - 1;
-  }
-
-  updateNavButtons();
 
   // Use location.replace inside the iframe so it never pollutes the main browser's Back/Forward stack
   const fullProxyUrl = FINDER_URL + targetUrl;
@@ -73,18 +36,7 @@ function openGameInFrame(targetUrl, title = "Game", pushToHistory = true) {
   gameFrame.src = fullProxyUrl;
 }
 
-navReloadBtn.addEventListener('click', () => {
-  if (navIndex >= 0 && navHistory[navIndex]) {
-    const fullProxyUrl = FINDER_URL + navHistory[navIndex].url;
-    try {
-      gameFrame.contentWindow.location.replace(fullProxyUrl);
-    } catch (e) {
-      gameFrame.src = fullProxyUrl;
-    }
-  }
-});
-
-navHomeBtn.addEventListener('click', () => {
+backToLauncherBtn.addEventListener('click', () => {
   try {
     gameFrame.contentWindow.location.replace('about:blank');
   } catch (e) {
@@ -92,51 +44,6 @@ navHomeBtn.addEventListener('click', () => {
   }
   playerView.style.display = 'none';
   launcherView.style.display = 'block';
-  navHistory = [];
-  navIndex = -1;
-  updateNavButtons();
-});
-
-// Sync history & top bar on full iframe page loads
-gameFrame.addEventListener('load', () => {
-  try {
-    const frameHref = gameFrame.contentWindow.location.href;
-    if (frameHref && frameHref.startsWith(FINDER_URL)) {
-      const cleanUrl = frameHref.slice(FINDER_URL.length).split('?')[0].split('#')[0];
-      const slug = (cleanUrl.split('/game/')[1] || '').replace(/\/$/, '');
-      setNavMeta(cleanUrl, slug || 'Game');
-
-      if (navHistory[navIndex]?.url !== cleanUrl) {
-        navHistory = navHistory.slice(0, navIndex + 1);
-        navHistory.push({ url: cleanUrl, title: slug || 'Game' });
-        navIndex = navHistory.length - 1;
-        updateNavButtons();
-      }
-    }
-  } catch (e) {}
-});
-
-// Sync history & top bar on React Router SPA navigation (pushState)
-window.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'CG_NAV_CHANGE' && event.data.url) {
-    let incoming = event.data.url;
-    if (incoming.startsWith(FINDER_URL)) {
-      incoming = incoming.slice(FINDER_URL.length);
-    }
-
-    if (incoming.includes('/game/')) {
-      const cleanUrl = incoming.split('?')[0].split('#')[0];
-      const slug = (cleanUrl.split('/game/')[1] || '').replace(/\/$/, '');
-      setNavMeta(cleanUrl, slug || 'Game');
-
-      if (navHistory[navIndex]?.url !== cleanUrl) {
-        navHistory = navHistory.slice(0, navIndex + 1);
-        navHistory.push({ url: cleanUrl, title: slug || 'Game' });
-        navIndex = navHistory.length - 1;
-        updateNavButtons();
-      }
-    }
-  }
 });
 
 // Load & Fuzzy Search Catalog
