@@ -97,67 +97,24 @@ html, body {
   height: 100%;
   overflow: hidden;
 }
-#gameNavigator {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 14px;
-  background: #0f172a;
-  border-bottom: 1px solid #1e293b;
-  flex-shrink: 0;
-}
-.nav-controls {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.nav-btn {
+.launcher-back-btn {
+  align-self: flex-start;
+  margin: 8px 12px;
+  padding: 6px 12px;
   background: #1e293b;
   color: #e2e8f0;
   border: 1px solid #334155;
-  width: 34px;
-  height: 34px;
-  padding: 0;
   border-radius: 6px;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  flex-shrink: 0;
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
-.nav-btn:hover:not(:disabled) {
+.launcher-back-btn:hover {
   background: #334155;
   border-color: #38bdf8;
   color: #fff;
-}
-.nav-btn:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-.nav-game-info {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-#navThumb {
-  width: 48px;
-  height: 27px;
-  object-fit: cover;
-  border-radius: 4px;
-  background: #1e293b;
-  display: none;
-  flex-shrink: 0;
-}
-#navTitle {
-  font-weight: 600;
-  font-size: 0.95rem;
-  color: #f8fafc;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 #gameFrame {
   flex: 1;
