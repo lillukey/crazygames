@@ -1,14 +1,21 @@
-const FINDER_URL = "https://heykids.lucas0li0825.workers.dev/";
-const JSON_URL = "https://lillukey.github.io/crazygames/games.json";
+const FINDER_URL = "https://" + "heykids" + ".lucas0li0825.workers.dev" + "/";
+const JSON_URL = "https://" + "lillukey" + ".github.io" + "/crazygames/games.json";
 
 let CACHED_GAMES = null;
 let currentResults = [];
+let navHistory = [];
+let navIndex = -1;
 let searchDebounceTimer = null;
 
 const launcherView = document.getElementById('launcherView');
 const playerView = document.getElementById('playerView');
 const gameFrame = document.getElementById('gameFrame');
-const backToLauncherBtn = document.getElementById('backToLauncherBtn');
+const navBackBtn = document.getElementById('navBackBtn');
+const navForwardBtn = document.getElementById('navForwardBtn');
+const navReloadBtn = document.getElementById('navReloadBtn');
+const navHomeBtn = document.getElementById('navHomeBtn');
+const navThumb = document.getElementById('navThumb');
+const navTitle = document.getElementById('navTitle');
 
 const searchBox = document.getElementById('searchBox');
 const searchBtn = document.getElementById('searchBtn');
@@ -16,50 +23,169 @@ const statusEl = document.getElementById('status');
 const sectionTitle = document.getElementById('sectionTitle');
 const gamesGrid = document.getElementById('gamesGrid');
 
+function decodeHtmlEntities(str) {
+  if (!str) return "";
+  return String(str)
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">");
+}
+
 function formatDisplayTitle(rawTitle) {
-  if (!rawTitle) return "Game";
-  if (rawTitle.includes('-') && !rawTitle.includes(' ')) {
-    return rawTitle
+  const decoded = decodeHtmlEntities(rawTitle);
+  if (!decoded) return "Game";
+  if (decoded.includes('-') && !decoded.includes(' ')) {
+    return decoded
       .split('-')
-      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .map(w => w.charAt(0).toUpperCase() + w.slice(1))
       .join(' ');
   }
-  return rawTitle;
+  return decoded;
+}
+
+function normalizeGameUrl(url) {
+  if (!url) return "";
+  return String(url).split('?')[0].split('#')[0].replace(/\/+$/, "");
 }
 
 function normalizeImageUrl(rawImg, targetWidth = 360) {
   if (!rawImg || typeof rawImg !== "string") return "";
-  const decoded = rawImg.replace(/&amp;/g, "&");
+  const decoded = decodeHtmlEntities(rawImg);
   return decoded.replace(/([?&]width=)\d+/i, `$1${targetWidth}`);
 }
 
-function openGameInFrame(targetUrl) {
-  launcherView.style.display = 'none';
-  playerView.style.display = 'flex';
+function updateNavButtons() {
+  if (navBackBtn) navBackBtn.disabled = navIndex <= 0;
+  if (navForwardBtn) navForwardBtn.disabled = navIndex >= navHistory.length - 1;
+}
 
-  // Use location.replace inside the iframe so it never pollutes the main browser's Back/Forward stack
-  const fullProxyUrl = FINDER_URL + targetUrl;
+function setNavMeta(targetUrl, fallbackTitle = "Game") {
+  const clean = normalizeGameUrl(targetUrl);
+  const match = (CACHED_GAMES || []).find(g => normalizeGameUrl(g.url) === clean);
+
+  const title = match ? match.title : fallbackTitle;
+  if (navTitle) navTitle.textContent = formatDisplayTitle(title);
+
+  if (navThumb) {
+    if (match && match.img) {
+      navThumb.src = normalizeImageUrl(match.img, 160);
+      navThumb.style.display = 'block';
+    } else {
+      navThumb.style.display = 'none';
+    }
+  }
+}
+
+function navigateFrameWithReplace(finderFullUrl) {
   try {
     if (gameFrame.contentWindow && gameFrame.contentWindow.location.href !== "about:blank") {
-      gameFrame.contentWindow.location.replace(fullProxyUrl);
+      gameFrame.contentWindow.location.replace(finderFullUrl);
       return;
     }
   } catch (e) {}
-  gameFrame.src = fullProxyUrl;
+  gameFrame.src = finderFullUrl;
 }
 
-if (backToLauncherBtn) {
-  backToLauncherBtn.addEventListener('click', () => {
-    try {
-      gameFrame.contentWindow.location.replace('about:blank');
-    } catch (e) {
-      gameFrame.src = 'about:blank';
+function openGameInFrame(targetUrl, title = "Game", pushToHistory = true) {
+  const cleanUrl = normalizeGameUrl(targetUrl);
+  if (!cleanUrl) return;
+
+  launcherView.style.display = 'none';
+  playerView.style.display = 'flex';
+  setNavMeta(cleanUrl, title);
+
+  if (pushToHistory) {
+    if (navHistory[navIndex]?.url !== cleanUrl) {
+      navHistory = navHistory.slice(0, navIndex + 1);
+      navHistory.push({ url: cleanUrl, title });
+      navIndex = navHistory.length - 1;
     }
-    playerView.style.display = 'none';
-    launcherView.style.display = 'block';
+  }
+
+  updateNavButtons();
+  navigateFrameWithReplace(FINDER_URL + cleanUrl);
+}
+
+function recordExternalNav(rawUrl) {
+  const cleanUrl = normalizeGameUrl(rawUrl);
+  if (!cleanUrl || !cleanUrl.includes('/game/')) return;
+
+  const slug = (cleanUrl.split('/game/')[1] || '').replace(/\/+$/, '');
+  setNavMeta(cleanUrl, slug || 'Game');
+
+  // Avoid duplicate pushes when Back/Forward just loaded this exact entry
+  if (navHistory[navIndex]?.url === cleanUrl) {
+    updateNavButtons();
+    return;
+  }
+
+  navHistory = navHistory.slice(0, navIndex + 1);
+  navHistory.push({ url: cleanUrl, title: slug || 'Game' });
+  navIndex = navHistory.length - 1;
+  updateNavButtons();
+}
+
+if (navBackBtn) {
+  navBackBtn.addEventListener('click', () => {
+    if (navIndex > 0) {
+      navIndex--;
+      const entry = navHistory[navIndex];
+      openGameInFrame(entry.url, entry.title, false);
+    }
   });
 }
 
+if (navForwardBtn) {
+  navForwardBtn.addEventListener('click', () => {
+    if (navIndex < navHistory.length - 1) {
+      navIndex++;
+      const entry = navHistory[navIndex];
+      openGameInFrame(entry.url, entry.title, false);
+    }
+  });
+}
+
+if (navReloadBtn) {
+  navReloadBtn.addEventListener('click', () => {
+    if (navIndex >= 0 && navHistory[navIndex]) {
+      navigateFrameWithReplace(FINDER_URL + navHistory[navIndex].url);
+    }
+  });
+}
+
+if (navHomeBtn) {
+  navHomeBtn.addEventListener('click', () => {
+    navigateFrameWithReplace('about:blank');
+    playerView.style.display = 'none';
+    launcherView.style.display = 'block';
+    navHistory = [];
+    navIndex = -1;
+    updateNavButtons();
+  });
+}
+
+// Sync history & top bar on full iframe page loads
+gameFrame.addEventListener('load', () => {
+  try {
+    const frameHref = gameFrame.contentWindow.location.href;
+    if (frameHref && frameHref.startsWith(FINDER_URL)) {
+      recordExternalNav(frameHref.slice(FINDER_URL.length));
+    }
+  } catch (e) {}
+});
+
+// Sync history & top bar on React Router SPA navigation (pushState / replaceState)
+window.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'CG_NAV_CHANGE' && event.data.url) {
+    let incoming = String(event.data.url);
+    if (incoming.startsWith(FINDER_URL)) {
+      incoming = incoming.slice(FINDER_URL.length);
+    }
+    recordExternalNav(incoming);
+  }
+});
 // Load & Fuzzy Search Catalog
 async function loadGamesList() {
   if (CACHED_GAMES) return CACHED_GAMES;
@@ -68,6 +194,12 @@ async function loadGamesList() {
   const data = await res.json();
   CACHED_GAMES = Array.isArray(data) ? data : [];
   return CACHED_GAMES;
+}
+
+if (navThumb) {
+  navThumb.onerror = function () {
+    this.style.display = 'none';
+  };
 }
 
 function editDistance(a, b) {
@@ -95,7 +227,7 @@ async function search_games(query, limit = 36) {
 
   for (let idx = 0; idx < games.length; idx++) {
     const game = games[idx];
-    const title = (game.title || "").toLowerCase();
+    const title = decodeHtmlEntities(game.title || "").toLowerCase();
     const titleStripped = title.replace(/[^a-z0-9]/g, "");
     const slug = ((game.url || "").split("/game/")[1] || "").toLowerCase();
     const titleWords = title.split(/[\s.-]+/).filter(Boolean);
@@ -160,13 +292,13 @@ function renderCards(games) {
     return;
   }
 
-  games.forEach((game) => {
+  games.forEach(game => {
     const card = document.createElement('div');
     card.className = 'game-card';
 
     const img = document.createElement('img');
     img.className = 'game-thumb';
-    img.alt = game.title || 'Game thumbnail';
+    img.alt = decodeHtmlEntities(game.title || 'Game thumbnail');
     img.loading = 'lazy';
 
     const thumbUrl = normalizeImageUrl(game.img, 360);
@@ -187,7 +319,7 @@ function renderCards(games) {
     card.appendChild(nameDiv);
 
     card.addEventListener('click', () => {
-      if (game.url) openGameInFrame(game.url);
+      if (game.url) openGameInFrame(game.url, game.title);
     });
 
     gamesGrid.appendChild(card);
@@ -216,13 +348,13 @@ searchBox.addEventListener('input', () => {
 
 searchBtn.addEventListener('click', () => {
   if (currentResults.length > 0 && currentResults[0].url) {
-    openGameInFrame(currentResults[0].url);
+    openGameInFrame(currentResults[0].url, currentResults[0].title);
   }
 });
 
 searchBox.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && currentResults.length > 0 && currentResults[0].url) {
-    openGameInFrame(currentResults[0].url);
+    openGameInFrame(currentResults[0].url, currentResults[0].title);
   }
 });
 
