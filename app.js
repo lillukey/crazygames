@@ -1,5 +1,5 @@
-const FINDER_URL = "https://" + "heykids" + ".lucas0li0825.workers.dev" + "/";
-const JSON_URL = "https://" + "lillukey" + ".github.io" + "/crazygames/games.json";
+const FINDER_URL = "https://heykids.lucas0li0825.workers.dev" + "/";
+const JSON_URL = "https://lillukey.github.io/crazygames/games.json";
 
 let CACHED_GAMES = null;
 let currentResults = [];
@@ -73,11 +73,22 @@ function setNavMeta(targetUrl, fallbackTitle = "Game") {
       navThumb.src = normalizeImageUrl(match.img, 160);
       navThumb.style.display = 'block';
     } else {
-      navThumb.style.display = 'none';
+      const slug = (clean.split('/game/')[1] || '').replace(/\/+$/, '');
+      if (slug) {
+        navThumb.src = "https://" + "imgs" + ".crazygames" + ".com/" + slug + "_16x9/" + slug + "_16x9-cover.png?width=160";
+        navThumb.style.display = 'block';
+      } else {
+        navThumb.style.display = 'none';
+      }
     }
   }
 }
 
+if (navThumb) {
+  navThumb.onerror = function () {
+    this.style.display = 'none';
+  };
+}
 function navigateFrameWithReplace(finderFullUrl) {
   try {
     if (gameFrame.contentWindow && gameFrame.contentWindow.location.href !== "about:blank") {
@@ -194,12 +205,6 @@ async function loadGamesList() {
   const data = await res.json();
   CACHED_GAMES = Array.isArray(data) ? data : [];
   return CACHED_GAMES;
-}
-
-if (navThumb) {
-  navThumb.onerror = function () {
-    this.style.display = 'none';
-  };
 }
 
 function editDistance(a, b) {
