@@ -1,40 +1,60 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Canvas LMS</title>
   <link rel="icon" type="image/x-icon" href="https://du11hjcvx0uqb.cloudfront.net/dist/images/favicon-e10d657a73.ico">
-  <link rel="stylesheet" href="https://lillukey.github.io/crazygames/style.css">
-  <script src="https://lillukey.github.io/crazygames/app.js" defer></script>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <main id="launcherView" aria-label="Game Launcher">
-    <header id="topBar">
-      <label for="searchBox" class="visually-hidden">Search games</label>
-      <input
-        type="search"
-        id="searchBox"
-        placeholder="Search games (e.g. blox.io, smash karts)..."
-        autocomplete="off"
-        autofocus
-      >
-      <button type="button" id="searchBtn">Go</button>
-      <div id="status" role="status" aria-live="polite">Loading popular games...</div>
+  <!-- Launcher Grid View -->
+  <div id="launcherView">
+    <header class="header">
+      <h1>Game Hub</h1>
+      <div class="search-bar">
+        <input
+          type="text"
+          id="searchBox"
+          placeholder="Search 3,900+ games (e.g. Ragdoll Archers, Space Waves, Veck)..."
+          autocomplete="off"
+        />
+        <button id="searchBtn" type="button">Play</button>
+      </div>
     </header>
-    <h1 id="sectionTitle">Popular Games</h1>
-    <div id="gamesGrid" role="list"></div>
-  </main>
 
-  <section id="playerView" aria-label="Game Player" hidden>
-    <button type="button" id="backToLauncherBtn" class="launcher-back-btn">← Launcher</button>
+    <div class="section-header">
+      <h2 id="sectionTitle">Popular Games</h2>
+      <span id="status">Loading catalog...</span>
+    </div>
+
+    <main id="gamesGrid" class="games-grid"></main>
+  </div>
+
+  <!-- Full-Screen Game Player View -->
+  <div id="playerView">
+    <div id="gameNavigator">
+      <div class="nav-controls">
+        <button id="navBackBtn" class="nav-btn" type="button" title="Back" disabled>&larr;</button>
+        <button id="navForwardBtn" class="nav-btn" type="button" title="Forward" disabled>&rarr;</button>
+        <button id="navReloadBtn" class="nav-btn" type="button" title="Reload">&#x21bb;</button>
+        <button id="navHomeBtn" class="nav-btn" type="button" title="Back to Launcher">&#x2302; Home</button>
+      </div>
+
+      <div class="nav-meta">
+        <img id="navThumb" alt="Current game thumbnail" />
+        <span id="navTitle">Game</span>
+      </div>
+    </div>
+
     <iframe
       id="gameFrame"
-      title="Embedded game frame"
-      allow="autoplay; fullscreen; gamepad; clipboard-read; clipboard-write"
-      sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-pointer-lock"
+      src="about:blank"
+      allow="autoplay; fullscreen; gamepad; clipboard-read; clipboard-write; web-share"
       allowfullscreen
     ></iframe>
-  </section>
+  </div>
+
+  <script src="app.js"></script>
 </body>
 </html>
