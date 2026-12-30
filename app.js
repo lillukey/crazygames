@@ -28,7 +28,7 @@ function decodeHtmlEntities(str) {
   return String(str)
     .replace(/&amp;/g, "&")
     .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
+    .replace(new RegExp("&" + "#0?39;|" + "&" + "apos;", "g"), "'")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">");
 }
@@ -47,7 +47,9 @@ function formatDisplayTitle(rawTitle) {
 
 function normalizeGameUrl(url) {
   if (!url) return "";
-  return String(url).split('?')[0].split('#')[0].replace(/\/+$/, "");
+  const s = String(url).split('#')[0];
+  if (!s.includes('/game/') && s.includes('?')) return s;
+  return s.split('?')[0].replace(/\/+$/, "");
 }
 
 function normalizeImageUrl(rawImg, targetWidth = 360) {
@@ -61,11 +63,22 @@ function updateNavButtons() {
   if (navForwardBtn) navForwardBtn.disabled = navIndex >= navHistory.length - 1;
 }
 
+function portalTitle(url) {
+  try {
+    const parts = new URL(url).pathname.split('/').filter(Boolean);
+    if (parts.includes('game')) return '';
+    const last = decodeURIComponent(parts.pop() || 'CrazyGames');
+    return last.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+  } catch (e) {
+    return '';
+  }
+}
+
 function setNavMeta(targetUrl, fallbackTitle = "Game") {
   const clean = normalizeGameUrl(targetUrl);
   const match = (CACHED_GAMES || []).find(g => normalizeGameUrl(g.url) === clean);
 
-  const title = match ? match.title : fallbackTitle;
+  const title = match ? match.title : (portalTitle(clean) || fallbackTitle);
   if (navTitle) navTitle.textContent = formatDisplayTitle(title);
 
   if (navThumb) {
@@ -91,12 +104,10 @@ if (navThumb) {
 }
 function navigateFrameWithReplace(finderFullUrl) {
   try {
-    if (gameFrame.contentWindow && gameFrame.contentWindow.location.href !== "about:blank") {
-      gameFrame.contentWindow.location.replace(finderFullUrl);
-      return;
-    }
-  } catch (e) {}
-  gameFrame.src = finderFullUrl;
+    gameFrame.contentWindow.location.replace(finderFullUrl);
+  } catch (e) {
+    gameFrame.src = finderFullUrl;
+  }
 }
 
 function openGameInFrame(targetUrl, title = "Game", pushToHistory = true) {
@@ -119,22 +130,25 @@ function openGameInFrame(targetUrl, title = "Game", pushToHistory = true) {
   navigateFrameWithReplace(FINDER_URL + cleanUrl);
 }
 
-function recordExternalNav(rawUrl) {
-  const cleanUrl = normalizeGameUrl(rawUrl);
-  if (!cleanUrl || !cleanUrl.includes('/game/')) return;
+function recordExternalNav(rawUrl, kind = "push") {
+  const url = normalizeGameUrl(rawUrl);
+  let host = '';
+  try { host = new URL(url).hostname; } catch (e) { return; }
+  if (host !== "www." + "crazygames.com" && !host.endsWith("1001juegos.com")) return;
 
-  const slug = (cleanUrl.split('/game/')[1] || '').replace(/\/+$/, '');
-  setNavMeta(cleanUrl, slug || 'Game');
+  const title = url.split('/game/')[1] || portalTitle(url) || 'Game';
+  setNavMeta(url, title);
 
-  // Avoid duplicate pushes when Back/Forward just loaded this exact entry
-  if (navHistory[navIndex]?.url === cleanUrl) {
-    updateNavButtons();
-    return;
+  if (navHistory[navIndex]?.url !== url) {
+    if (kind === "pop" && navHistory[navIndex - 1]?.url === url) navIndex--;
+    else if (kind === "pop" && navHistory[navIndex + 1]?.url === url) navIndex++;
+    else if (kind === "replace" && navIndex >= 0) navHistory[navIndex] = { url, title };
+    else {
+      navHistory = navHistory.slice(0, navIndex + 1);
+      navHistory.push({ url, title });
+      navIndex = navHistory.length - 1;
+    }
   }
-
-  navHistory = navHistory.slice(0, navIndex + 1);
-  navHistory.push({ url: cleanUrl, title: slug || 'Game' });
-  navIndex = navHistory.length - 1;
   updateNavButtons();
 }
 
@@ -177,25 +191,13 @@ if (navHomeBtn) {
   });
 }
 
-// Sync history & top bar on full iframe page loads
-gameFrame.addEventListener('load', () => {
-  try {
-    const frameHref = gameFrame.contentWindow.location.href;
-    if (frameHref && frameHref.startsWith(FINDER_URL)) {
-      recordExternalNav(frameHref.slice(FINDER_URL.length));
-    }
-  } catch (e) {}
-});
-
-// Sync history & top bar on React Router SPA navigation (pushState / replaceState)
 window.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'CG_NAV_CHANGE' && event.data.url) {
-    let incoming = String(event.data.url);
-    if (incoming.startsWith(FINDER_URL)) {
-      incoming = incoming.slice(FINDER_URL.length);
-    }
-    recordExternalNav(incoming);
-  }
+  if (event.source !== gameFrame.contentWindow) return;
+  const data = event.data;
+  if (data?.type !== 'CG_NAV_CHANGE' || !data.url) return;
+  let incoming = String(data.url);
+  if (incoming.startsWith(FINDER_URL)) incoming = incoming.slice(FINDER_URL.length);
+  recordExternalNav(incoming, data.kind);
 });
 // Load & Fuzzy Search Catalog
 async function loadGamesList() {
@@ -351,16 +353,16 @@ searchBox.addEventListener('input', () => {
   searchDebounceTimer = setTimeout(updateDisplay, 100);
 });
 
-searchBtn.addEventListener('click', () => {
-  if (currentResults.length > 0 && currentResults[0].url) {
-    openGameInFrame(currentResults[0].url, currentResults[0].title);
-  }
-});
+async function launchTopResult() {
+  clearTimeout(searchDebounceTimer);
+  await updateDisplay();
+  const top = currentResults[0];
+  if (top?.url) openGameInFrame(top.url, top.title);
+}
 
+searchBtn.addEventListener('click', launchTopResult);
 searchBox.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && currentResults.length > 0 && currentResults[0].url) {
-    openGameInFrame(currentResults[0].url, currentResults[0].title);
-  }
+  if (e.key === 'Enter') launchTopResult();
 });
 
 updateDisplay();
