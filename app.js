@@ -6,7 +6,8 @@ let currentResults = [];
 let navHistory = [];
 let navIndex = -1;
 let searchDebounceTimer = null;
-
+const HOME_COUNT = 50;    // games shown before searching
+const SEARCH_LIMIT = 25;  // most search results shown
 const launcherView = document.getElementById('launcherView');
 const playerView = document.getElementById('playerView');
 const gameFrame = document.getElementById('gameFrame');
@@ -223,10 +224,10 @@ function editDistance(a, b) {
   return dp[a.length][b.length];
 }
 
-async function search_games(query, limit = 50) {
+async function search_games(query, limit = SEARCH_LIMIT) {
   const clean = (query || "").toLowerCase().trim();
   const games = await loadGamesList();
-  if (!clean) return games.slice(0, limit);
+  if (!clean) return games.slice(0, HOME_COUNT);
 
   const cleanStripped = clean.replace(/[^a-z0-9]/g, "");
   const queryTokens = clean.split(/[\s.-]+/).filter(Boolean);
@@ -335,7 +336,7 @@ function renderCards(games) {
 
 async function updateDisplay() {
   const query = searchBox.value.trim();
-  currentResults = await search_games(query, 36);
+  currentResults = await search_games(query, SEARCH_LIMIT);
 
   if (!query) {
     sectionTitle.textContent = 'Popular Games';
