@@ -223,7 +223,7 @@ function editDistance(a, b) {
   return dp[a.length][b.length];
 }
 
-async function search_games(query, limit = 36) {
+async function search_games(query, limit = 50) {
   const clean = (query || "").toLowerCase().trim();
   const games = await loadGamesList();
   if (!clean) return games.slice(0, limit);
