@@ -6,56 +6,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Games Loader</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="stylesheet" href="style.css" />
+   <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body, iframe { width: 100%; height: 100%; border: none; overflow: hidden; background: #0b0e14; }
+  </style>
 </head>
 <body>
-  <!-- Launcher Grid View -->
-  <div id="launcherView">
-    <header class="header">
-      <h1>Game Hub</h1>
-      <div class="search-bar">
-        <input
-          type="text"
-          id="searchBox"
-          placeholder="Search 3,900+ games (e.g. Ragdoll Archers, Space Waves, Veck)..."
-          autocomplete="off"
-        />
-        <button id="searchBtn" type="button">Play</button>
-      </div>
-    </header>
-
-    <div class="section-header">
-      <h2 id="sectionTitle">Popular Games</h2>
-      <span id="status">Loading catalog...</span>
-    </div>
-
-    <main id="gamesGrid" class="games-grid"></main>
-  </div>
-
-  <!-- Full-Screen Game Player View -->
-  <div id="playerView">
-    <div id="gameNavigator">
-      <div class="nav-controls">
-        <button id="navBackBtn" class="nav-btn" type="button" title="Back" disabled>&larr;</button>
-        <button id="navForwardBtn" class="nav-btn" type="button" title="Forward" disabled>&rarr;</button>
-        <button id="navReloadBtn" class="nav-btn" type="button" title="Reload">&#x21bb;</button>
-        <button id="navHomeBtn" class="nav-btn" type="button" title="Back to Launcher">&#x2302; Home</button>
-      </div>
-
-      <div class="nav-meta">
-        <img id="navThumb" alt="Current game thumbnail" />
-        <span id="navTitle">Game</span>
-      </div>
-    </div>
-
-    <iframe
-      id="gameFrame"
-      src="about:blank"
-      allow="autoplay *; fullscreen *; gamepad *; clipboard-read *; clipboard-write *; web-share *; accelerometer *; gyroscope *"
-      allowfullscreen
-    ></iframe>
-  </div>
-
-  <script src="app.js"></script>
+  <iframe
+    id="gameFrame"
+    allow="autoplay *; fullscreen *; gamepad *; clipboard-read *; clipboard-write *; web-share *; accelerometer *; gyroscope *"
+    allowfullscreen
+  ></iframe>
+  <script>
+    const workerBase = "https://" + "heykids" + ".lucas0li0825.workers.dev" + "/";
+    const startUrl = "https://" + "www" + ".crazygames.com" + "/";
+    document.getElementById("gameFrame").src = workerBase + startUrl;
+  </script>
 </body>
 </html>
